@@ -1,0 +1,13 @@
+org\example\repository\BorrowRepository.class
+org\example\entity\Book.class
+org\example\entity\Member.class
+org\example\entity\Borrow.class
+org\example\controller\BookController.class
+org\example\dto\BorrowDTO.class
+org\example\service\MemberService.class
+org\example\repository\BookRepository.class
+org\example\repository\MemberRepository.class
+org\example\Main.class
+org\example\dto\MemberDTO.class
+org\example\dto\BookDTO.class
+org\example\service\BookService.class

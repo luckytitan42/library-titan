@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ASTRA System - Kazakhstan Edition</title>
+    <style>
+        :root { --primary: #0f172a; --accent: #0ea5e9; --bg: #f8fafc; --white: #ffffff; --border: #e2e8f0; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); margin: 0; display: flex; color: #1e293b; }
+
+        .sidebar { width: 260px; height: 100vh; background: var(--primary); color: white; position: fixed; }
+        .sidebar-header { padding: 40px 30px; text-align: center; border-bottom: 1px solid #1e293b; }
+        .sidebar-header h2 { margin: 0; font-size: 24px; letter-spacing: 3px; color: var(--accent); }
+        .nav-item { padding: 18px 30px; cursor: pointer; display: block; color: #94a3b8; text-decoration: none; transition: 0.2s; border-right: 4px solid transparent; }
+        .nav-item:hover, .nav-item.active { background: #1e293b; color: white; border-right-color: var(--accent); }
+        .nav-item.disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .top-bar { background: var(--white); padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; position: fixed; left: 260px; right: 0; z-index: 10; border-bottom: 1px solid var(--border); }
+        .main-content { margin-left: 260px; padding: 100px 40px 40px; width: 100%; }
+
+        /* Измененный блок статистики */
+        .stats-header { display: flex; gap: 20px; margin-bottom: 30px; }
+        .stat-card-main { background: white; padding: 25px; border-radius: 12px; border: 1px solid var(--border); flex: 1; max-width: 300px; }
+        .activity-card { background: #f1f5f9; padding: 20px; border-radius: 12px; flex: 2; display: flex; align-items: center; color: #64748b; font-size: 14px; border: 1px dashed #cbd5e1; }
+
+        .card { background: var(--white); padding: 30px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; padding: 15px; background: #f8fafc; font-size: 12px; color: #64748b; border-bottom: 1px solid var(--border); }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s; }
+        .btn-buy { background: var(--accent); color: white; }
+        .btn-logout { background: #fef2f2; color: #ef4444; border: 1px solid #fee2e2; }
+        .btn-add { background: #10b981; color: white; }
+
+        input, select { padding: 12px; border: 1px solid var(--border); border-radius: 6px; width: 100%; margin: 8px 0; box-sizing: border-box; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .badge-user { background: #e0f2fe; color: #0369a1; }
+        .badge-admin { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header"><h2>ASTRA</h2></div>
+    <a class="nav-item active" id="nav-catalog" onclick="showSection('catalog', this)">КАТАЛОГ</a>
+    <a class="nav-item" id="nav-admin" onclick="checkAdmin('admin', this)">УПРАВЛЕНИЕ</a>
+    <a class="nav-item" id="nav-users" onclick="showSection('register', this)">АККАУНТЫ</a>
+    <a class="nav-item" id="nav-history" onclick="showSection('history', this)">ТРАНЗАКЦИИ</a>
+</div>
+
+<div class="top-bar">
+    <div id="user-display">Статус: <span style="color: #94a3b8;">Вход не выполнен</span></div>
+    <div id="logout-area" style="display: none;">
+        <button class="btn btn-logout" onclick="logout()">ВЫЙТИ</button>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="stats-header">
+        <div class="stat-card-main">
+            <small style="color: #64748b; text-transform: uppercase; font-size: 11px;">Всего книг в фонде</small>
+            <div id="stat-books" style="font-size: 32px; font-weight: bold; margin-top: 5px;">0</div>
+        </div>
+        <div class="activity-card" id="last-activity">
+            Пока нет совершенных операций в текущей сессии
+        </div>
+    </div>
+
+    <div class="card">
+        <div id="catalog" class="section active">
+            <h2>Каталог литературы</h2>
+            <input type="text" id="search" placeholder="Быстрый поиск по названию..." onkeyup="filter()">
+            <table>
+                <thead>
+                <tr><th>Книга</th><th>Автор</th><th>Остаток</th><th>Цена</th><th>Операция</th></tr>
+                </thead>
+                <tbody id="book-list"></tbody>
+            </table>
+        </div>
+
+        <div id="admin" class="section">
+            <h2>Новое поступление</h2>
+            <div style="max-width: 400px; background: #f8fafc; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <input type="text" id="new-title" placeholder="Название книги">
+                <input type="text" id="new-author" placeholder="Автор">
+                <input type="number" id="new-price" placeholder="Цена (₸)">
+                <input type="number" id="new-qty" placeholder="Количество">
+                <button class="btn btn-add" onclick="addNewBook()" style="width: 100%;">ВНЕСТИ В РЕЕСТР</button>
+            </div>
+        </div>
+
+        <div id="register" class="section">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                <div>
+                    <h3>Создать профиль</h3>
+                    <input type="text" id="reg-name" placeholder="Имя профиля">
+                    <select id="reg-role">
+                        <option value="USER">Пользователь (Покупки)</option>
+                        <option value="ADMIN">Администратор (Управление)</option>
+                    </select>
+                    <button class="btn btn-buy" onclick="register()" style="width: 100%;">СОЗДАТЬ</button>
+                </div>
+                <div>
+                    <h3>Выбор активного профиля</h3>
+                    <table id="members-table">
+                        <tbody id="members-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="history" class="section">
+            <h2>Журнал операций</h2>
+            <table>
+                <thead><tr><th>Время</th><th>Кто</th><th>Книга</th><th>Сумма (₸)</th></tr></thead>
+                <tbody id="history-list"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let currentRole = null;
+    let books = [];
+    let users = [];
+
+    async function loadData() {
+        try {
+            const res = await fetch('/api/books');
+            const data = await res.json();
+            books = data.map(b => ({...b, quantity: b.quantity || 10}));
+            updateUI();
+        } catch(e) { console.log("Ошибка загрузки"); }
+    }
+
+    function updateUI() {
+        renderBooks();
+        renderUsers();
+        document.getElementById('stat-books').innerText = books.length;
+
+        const adminNav = document.getElementById('nav-admin');
+        if (currentRole !== 'ADMIN') adminNav.classList.add('disabled');
+        else adminNav.classList.remove('disabled');
+    }
+
+    function renderBooks() {
+        const list = document.getElementById('book-list');
+        list.innerHTML = books.map((b, idx) => `
+            <tr>
+                <td><b>${b.title}</b></td>
+                <td>${b.author}</td>
+                <td>${b.quantity} шт.</td>
+                <td>${b.price} ₸</td>
+                <td>
+                    <button class="btn btn-buy"
+                    ${(currentRole === 'USER' && b.quantity > 0) ? '' : 'disabled'}
+                    onclick="buyBook(${idx})">
+                    ${currentRole === 'ADMIN' ? 'Блокировано' : 'КУПИТЬ'}
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function checkAdmin(id, el) {
+        if (currentRole !== 'ADMIN') {
+            alert("Доступ запрещен. Требуются права Администратора.");
+            return;
+        }
+        showSection(id, el);
+    }
+
+    function buyBook(idx) {
+        const b = books[idx];
+        b.quantity--;
+        const time = new Date().toLocaleTimeString();
+        document.getElementById('history-list').innerHTML = `<tr><td>${time}</td><td>${currentUser}</td><td>${b.title}</td><td>${b.price} ₸</td></tr>` + document.getElementById('history-list').innerHTML;
+
+        // Обновляем ленту активности
+        document.getElementById('last-activity').innerHTML = `Последнее действие: <b>${currentUser}</b> купил книгу <b>"${b.title}"</b> за <b>${b.price} ₸</b>`;
+
+        alert(`ЧЕК ОПЛАЧЕН\nКнига: ${b.title}\nСумма: ${b.price} ₸`);
+        updateUI();
+    }
+
+    function addNewBook() {
+        const title = document.getElementById('new-title').value;
+        const price = document.getElementById('new-price').value;
+        if(!title || !price) return;
+        books.push({title, author: document.getElementById('new-author').value, price, quantity: document.getElementById('new-qty').value});
+
+        document.getElementById('last-activity').innerHTML = `Последнее действие: Админ <b>${currentUser}</b> добавил новую книгу <b>"${title}"</b>`;
+
+        updateUI();
+        showSection('catalog', document.getElementById('nav-catalog'));
+    }
+
+    function register() {
+        const name = document.getElementById('reg-name').value;
+        const role = document.getElementById('reg-role').value;
+        if(!name) return;
+        users.push({name, role});
+        renderUsers();
+        document.getElementById('reg-name').value = '';
+    }
+
+    function renderUsers() {
+        const body = document.getElementById('members-body');
+        body.innerHTML = users.map(u => `
+            <tr>
+                <td>${u.name} <span class="badge ${u.role === 'ADMIN' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+                <td><button class="btn btn-buy" onclick="login('${u.name}', '${u.role}')" style="padding: 5px 12px;">ВХОД</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function login(name, role) {
+        currentUser = name;
+        currentRole = role;
+        document.getElementById('user-display').innerHTML = `Вошел как: <span class="badge ${role === 'ADMIN' ? 'badge-admin' : 'badge-user'}">${name} (${role})</span>`;
+        document.getElementById('logout-area').style.display = 'block';
+        updateUI();
+        showSection('catalog', document.getElementById('nav-catalog'));
+    }
+
+    function logout() {
+        currentUser = null; currentRole = null;
+        document.getElementById('user-display').innerHTML = `Статус: <span style="color: #94a3b8;">Вход не выполнен</span>`;
+        document.getElementById('logout-area').style.display = 'none';
+        updateUI();
+    }
+
+    function showSection(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(el) el.classList.add('active');
+    }
+
+    function filter() {
+        const val = document.getElementById('search').value.toLowerCase();
+        document.querySelectorAll('#book-list tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(val) ? '' : 'none');
+    }
+
+    window.onload = loadData;
+</script>
+</body>
+</html>
